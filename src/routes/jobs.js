@@ -84,6 +84,7 @@ router.get('/:id', async (req, res) => {
 });
 
 // POST /api/jobs
+// POST /api/jobs
 router.post('/', requireAuth, requireRole('employer'), async (req, res) => {
   try {
     const id = await getEmployerId(req.user.id);
@@ -91,17 +92,21 @@ router.post('/', requireAuth, requireRole('employer'), async (req, res) => {
     const { title, description, job_type, location, work_mode, category, salary_min, salary_max, salary_currency, duration, experience_required, education_required, skills_required, perks, openings, expires_at, status } = req.body;
     if (!title || !description || !job_type) return res.status(400).json({ error: 'title, description, job_type required' });
     const { data, error } = await supabaseAdmin.from('jobs').insert({
-      employer_id: id, title, description, job_type, location, work_mode, category, salary_min, salary_max,
+      employer_id: id, title, description, job_type, location, work_mode, category,
+      salary_min: salary_min === '' || salary_min === undefined ? null : salary_min,
+      salary_max: salary_max === '' || salary_max === undefined ? null : salary_max,
       salary_currency: salary_currency || 'INR', duration, experience_required, education_required,
-      skills_required: skills_required || [], perks: perks || [], openings: openings || 1,
-      expires_at, status: status || 'active', views_count: 0, applications_count: 0,
+      skills_required: skills_required || [], perks: perks || [],
+      openings: openings === '' || openings === undefined ? 1 : openings,
+      expires_at: expires_at || null,
+      status: status || 'active', views_count: 0, applications_count: 0,
     }).select('*, employer:employer_profiles(*)').single();
     if (error) throw error;
     res.status(201).json(data);
   } catch (err) {
     console.error('Failed to create job:', err);
-     res.status(500).json({ error: 'Failed to create job' }); 
-    }
+    res.status(500).json({ error: 'Failed to create job' });
+  }
 });
 
 // PUT /api/jobs/:id
